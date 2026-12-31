@@ -285,9 +285,9 @@ button { font-family: inherit; cursor: pointer; border: 0; background: none; col
   animation: shine 5s linear infinite;
   filter: drop-shadow(0 6px 30px rgba(255, 200, 140, 0.45));
 }
-.phase-celebrate .hny-small { animation: dropin 1s 0.2s both cubic-bezier(.2,1.4,.4,1); }
-.phase-celebrate .hny-year { animation: dropin 1.1s 0.5s both cubic-bezier(.2,1.4,.4,1), shine 5s linear infinite; }
-.phase-celebrate .hny-th { animation: fadeup 1s 1.3s both; }
+.titles-in .hny-small { animation: dropin 1s 0.2s both cubic-bezier(.2,1.4,.4,1); }
+.titles-in .hny-year { animation: dropin 1.1s 0.5s both cubic-bezier(.2,1.4,.4,1), shine 5s linear infinite; }
+.titles-in .hny-th { animation: fadeup 1s 1.3s both; }
 @keyframes dropin { from { opacity: 0; transform: translateY(-60px) scale(0.7); } to { opacity: 1; transform: none; } }
 @keyframes fadeup { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 .hny-th { font-size: clamp(18px, 4.5vw, 26px); }
@@ -476,3 +476,20 @@ i[data-icon] svg, .floater svg { width: 100%; height: 100%; display: block; }
 }
 .pill.boing { animation: boing 0.5s cubic-bezier(.2,1.8,.4,1); }
 @keyframes boing { 0% { transform: scale(0.8); } 100% { transform: scale(1); } }
+
+/* ตัวหนังสือ Happy New Year รอให้พลุเขียนชื่อเสร็จก่อน */
+.hny-small, .hny-year, .hny-th { opacity: 0; }
+
+/* แผ่นขูดบนรูป */
+.photo-wrap { position: relative; }
+#scratch {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border-radius: 3px; touch-action: none; cursor: grab;
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+#scratch.done { opacity: 0; transform: scale(1.06); pointer-events: none; }
+.polaroid.revealed img { animation: develop 1.4s ease; }
+@keyframes develop {
+  0% { filter: brightness(1.6) saturate(0.2) blur(2px); }
+  100% { filter: none; }
+}

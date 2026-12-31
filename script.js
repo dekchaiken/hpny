@@ -8,7 +8,11 @@ const CONFIG = {
   fromName: "เคนเอง",        // ลงชื่อท้ายการ์ด
   readySeconds: 60,          // เริ่มโหมด "เตรียมตัว" กี่วินาทีก่อนเที่ยงคืน
   bigCountFrom: 10,          // ตัวเลขใหญ่กลางจอเริ่มนับจากเท่าไหร่
-  envelopeDelay: 6000,       // หลังขึ้นปีใหม่ กี่ ms ถึงจะโชว์ซองจดหมาย
+  envelopeDelay: 2500,       // หลังตัวหนังสือ Happy New Year ขึ้น กี่ ms ถึงจะโชว์ซองจดหมาย
+  skyWords: ["2027", "{name}"], // คำที่พลุจะเขียนกลางฟ้าตอนเที่ยงคืน ทีละคำ
+  skyHold: 2800,             // ค้างตัวหนังสือบนฟ้ากี่ ms
+  scratchText: "ถูตรงนี้เลย",  // ข้อความบนแผ่นปิดรูป
+  scratchHint: "มีอะไรซ่อนอยู่นะ",
   photoCaption: "วันนั้น",
   music: "",                 // ใส่ชื่อไฟล์เพลง เช่น "music.mp3" (วางไว้โฟลเดอร์เดียวกัน) ถ้าไม่ใช้ปล่อยว่าง
 
@@ -85,7 +89,7 @@ $("#nextYear").textContent = CONFIG.targetYear;
 $("#thisYear").textContent = CONFIG.targetYear - 1;
 $("#hnyYear").textContent = CONFIG.targetYear;
 $("#cardTitle").textContent = `Happy New Year ${CONFIG.targetYear}`;
-$("#photoCaption").textContent = CONFIG.photoCaption;
+$("#photoCaption").textContent = "ถูรูปดูสิ";
 
 /* ================= ดาว / ดาวตก / หัวใจ ================= */
 (function makeStars() {
@@ -289,10 +293,27 @@ function fwLoop() {
     ctx.beginPath(); ctx.arc(r.x, r.y, 2, 0, 7); ctx.fill();
     ctx.fillStyle = "rgba(255,210,160,0.5)";
     ctx.beginPath(); ctx.arc(r.x, r.y + 6, 1.4, 0, 7); ctx.fill();
-    if (r.y <= r.ty || r.vy > -2) { explode(r); rockets.splice(i, 1); }
+    if (r.y <= r.ty || r.vy > -2) { (r.onExplode || explode)(r); rockets.splice(i, 1); }
   }
   for (let i = sparks.length - 1; i >= 0; i--) {
     const p = sparks[i];
+    if (p.mode === "form") {
+      p.t++;
+      if (p.t < 14) { p.vx *= 0.9; p.vy *= 0.9; p.x += p.vx; p.y += p.vy; }
+      else { p.x += (p.tx - p.x) * 0.1; p.y += (p.ty - p.y) * 0.1; }
+      if (performance.now() > p.release) {
+        p.mode = null; p.vx = (Math.random() - 0.5) * 1.4; p.vy = -Math.random() * 0.6;
+        p.decay = 0.01 + Math.random() * 0.012;
+      }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 0.75 + Math.random() * 0.25;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color; ctx.shadowBlur = 6;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 7); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.globalCompositeOperation = "lighter";
+      continue;
+    }
     p.vx *= 0.975; p.vy = p.vy * 0.975 + 0.05;
     p.x += p.vx; p.y += p.vy;
     p.life -= p.decay;
@@ -306,12 +327,52 @@ function fwLoop() {
   requestAnimationFrame(fwLoop);
 }
 
+/* ---- พลุเขียนตัวหนังสือ ---- */
+let skyWriting = false;
+function sampleText(text) {
+  const W = Math.floor(fwW), H = Math.floor(fwH);
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  const font = (px) => `800 ${px}px "JetBrains Mono", "IBM Plex Sans Thai", sans-serif`;
+  let size = Math.min(H * 0.26, W * 0.42);
+  g.font = font(size);
+  const w = g.measureText(text).width;
+  if (w > W * 0.86) { size *= (W * 0.86) / w; g.font = font(size); }
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
+  g.fillText(text, W / 2, H * 0.42);
+  const data = g.getImageData(0, 0, W, H).data;
+  const step = Math.max(4, Math.round(size / 24));
+  const pts = [];
+  for (let y = 0; y < H; y += step)
+    for (let x = 0; x < W; x += step)
+      if (data[(y * W + x) * 4 + 3] > 128) pts.push([x + (Math.random() - 0.5) * 2, y + (Math.random() - 0.5) * 2]);
+  return pts;
+}
+function skyWrite(text, colors) {
+  const cx = fwW / 2, cy = fwH * 0.42;
+  rockets.push({
+    x: cx, y: fwH, tx: cx, ty: cy, vy: -((fwH - cy) * 0.015 + 8), colors, type: "ring",
+    onExplode: (r) => {
+      explode(r);
+      const release = performance.now() + CONFIG.skyHold;
+      for (const [tx, ty] of sampleText(text)) {
+        const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 8;
+        sparks.push({
+          x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, tx, ty, t: 0, mode: "form", release,
+          life: 1, decay: 0.012, color: colors[(Math.random() * colors.length) | 0],
+          size: 1.4 + Math.random() * 1.2, twinkle: true,
+        });
+      }
+    },
+  });
+}
+
 let autoTimer = null;
 function startAutoFire() {
   if (autoFire) return;
   autoFire = true;
   const tick = () => {
-    if (!document.hidden && sparks.length < 2200) {
+    if (!document.hidden && !skyWriting && sparks.length < 2200) {
       launch();
       if (Math.random() < 0.35) setTimeout(launch, 180);
     }
@@ -418,10 +479,25 @@ function celebrate() {
   f.classList.add("go");
   setTimeout(() => f.classList.remove("go"), 1500);
   setPhase("celebrate");
-  finale();
-  setTimeout(startAutoFire, 1200);
+  for (let i = 0; i < 5; i++) setTimeout(() => launch(), i * 160);
   for (let i = 0; i < 25; i++) setTimeout(floatHeart, i * 80);
-  setTimeout(() => $("#envelopeBtn").classList.add("show"), CONFIG.envelopeDelay);
+
+  // พลุเขียนคำทีละคำ แล้วค่อยให้ตัวหนังสือ Happy New Year ตกลงมา
+  skyWriting = true;
+  const SKY_COLORS = [["#ffd25e", "#ffe08a", "#ffb347"], ["#ff8fb7", "#ff6f9f", "#ffc2d9"], ["#c3b5ff", "#a993ff", "#e7d9ff"]];
+  const words = CONFIG.skyWords.map(fill);
+  let t = 1000;
+  words.forEach((w, i) => {
+    setTimeout(() => skyWrite(w, SKY_COLORS[i % SKY_COLORS.length]), t);
+    t += CONFIG.skyHold + 1700;
+  });
+  setTimeout(() => {
+    skyWriting = false;
+    body.classList.add("titles-in");
+    finale();
+    startAutoFire();
+  }, t - 600);
+  setTimeout(() => $("#envelopeBtn").classList.add("show"), t + CONFIG.envelopeDelay);
 }
 
 /* ================= การ์ด ================= */
@@ -434,6 +510,8 @@ $("#envelopeBtn").addEventListener("click", (e) => {
   heartBurst(innerWidth / 2, btn.getBoundingClientRect().top + 50, 16);
   setTimeout(() => {
     $("#cardOverlay").classList.add("show");
+    const img = $("#photo");
+    if (img.complete) setupScratch(); else img.addEventListener("load", setupScratch, { once: true });
     if (!typed) { typed = true; setTimeout(typeMessage, 700); }
   }, 750);
 });
@@ -491,6 +569,71 @@ $("#moreFw").addEventListener("click", (e) => {
   $("#envelopeBtn").classList.remove("open");
   finale();
 });
+
+/* ================= ขูดรูป ================= */
+let scratchReady = false, scratched = false;
+function setupScratch() {
+  if (scratchReady) return;
+  scratchReady = true;
+  const cv = $("#scratch"), img = $("#photo");
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = img.clientWidth, h = img.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext("2d");
+  g.scale(dpr, dpr);
+  const grad = g.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, "#ffc2d9"); grad.addColorStop(0.5, "#e7d9ff"); grad.addColorStop(1, "#ffe1c2");
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 80; i++) {
+    g.fillStyle = pick(["#fff", "#ff8fb7", "#ffe08a", "#c3b5ff"]);
+    g.globalAlpha = 0.75;
+    g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.5, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = "#c2557f"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = `600 ${Math.round(w / 12)}px "IBM Plex Sans Thai", sans-serif`;
+  g.fillText(CONFIG.scratchText, w / 2, h / 2 - w / 30);
+  g.font = `400 ${Math.round(w / 22)}px "IBM Plex Sans Thai", sans-serif`;
+  g.fillText(CONFIG.scratchHint, w / 2, h / 2 + w / 13);
+
+  g.globalCompositeOperation = "destination-out";
+  g.lineCap = g.lineJoin = "round";
+  g.lineWidth = w / 7;
+  let down = false, last = null, moves = 0;
+  const pos = (e) => [e.offsetX, e.offsetY];
+  const check = () => {
+    if (scratched) return;
+    const d = g.getImageData(0, 0, cv.width, cv.height).data;
+    let clear = 0, tot = 0;
+    for (let i = 3; i < d.length; i += 4 * 37) { tot++; if (d[i] < 128) clear++; }
+    if (clear / tot > 0.45) revealPhoto();
+  };
+  cv.addEventListener("pointerdown", (e) => {
+    e.stopPropagation(); e.preventDefault();
+    down = true; cv.setPointerCapture(e.pointerId);
+    last = pos(e);
+    g.beginPath(); g.arc(last[0], last[1], g.lineWidth / 2, 0, 7); g.fill();
+  });
+  cv.addEventListener("pointermove", (e) => {
+    if (!down) return;
+    const p = pos(e);
+    g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke();
+    last = p;
+    if (++moves % 8 === 0) check();
+    if (Math.random() < 0.2) heartBurst(e.clientX, e.clientY, 1);
+  });
+  const up = () => { down = false; check(); };
+  cv.addEventListener("pointerup", up);
+  cv.addEventListener("pointercancel", up);
+}
+function revealPhoto() {
+  scratched = true;
+  $("#scratch").classList.add("done");
+  $(".polaroid").classList.add("revealed");
+  $("#photoCaption").textContent = CONFIG.photoCaption;
+  const r = $("#photo").getBoundingClientRect();
+  heartBurst(r.left + r.width / 2, r.top + r.height / 2, 24);
+}
 
 /* ================= แตะจอ ================= */
 document.addEventListener("pointerdown", (e) => {
