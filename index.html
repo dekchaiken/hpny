@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Happy New Year 2027</title>
+  <meta name="description" content="มีอะไรจะให้ดูตอนเที่ยงคืน" />
+  <meta name="theme-color" content="#0b0b2b" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff8fb7' d='M12 2c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="phase-wait">
+  <!-- ท้องฟ้า + ดาว -->
+  <div class="sky"></div>
+  <div class="stars" id="stars"></div>
+  <div class="shooting" id="shooting"></div>
+  <div class="moon"><i class="eye l"></i><i class="eye r"></i><i class="blush l"></i><i class="blush r"></i></div>
+
+  <canvas id="fireworks"></canvas>
+  <canvas id="skyline"></canvas>
+  <div class="floaters" id="floaters"></div>
+
+  <!-- ===== PHASE 1 : นับถอยหลัง ===== -->
+  <main class="screen" id="waitScreen">
+    <p class="hello"><i data-icon="mail"></i><span id="hello">ถึง เธอ</span></p>
+    <h1 class="title">อีกแป๊บเดียวก็ <span class="year" id="nextYear">2027</span> แล้วนะ</h1>
+
+    <div class="countdown" id="countdown">
+      <div class="unit"><span class="num" data-u="d">00</span><span class="lbl">วัน</span></div>
+      <div class="unit"><span class="num" data-u="h">00</span><span class="lbl">ชั่วโมง</span></div>
+      <div class="unit"><span class="num" data-u="m">00</span><span class="lbl">นาที</span></div>
+      <div class="unit"><span class="num" data-u="s">00</span><span class="lbl">วินาที</span></div>
+    </div>
+
+    <div class="yearbar">
+      <div class="yearbar-label"><span id="thisYear">2026</span> ผ่านไปแล้ว <b id="yearPct">99.9%</b></div>
+      <div class="yearbar-track"><div class="yearbar-fill" id="yearFill"></div><i class="yearbar-dot" data-icon="star"></i></div>
+    </div>
+
+    <p class="rotating"><i data-icon="sparkle"></i><span id="rotating">รอไปด้วยกันนะ</span></p>
+    <p class="tip">แตะที่ไหนก็ได้ มีของแถม</p>
+  </main>
+
+  <!-- ===== PHASE 2 : เตรียมตัว ===== -->
+  <section class="screen" id="readyScreen">
+    <p class="ready-title"><i data-icon="burst"></i>เตรียมตัวนะ!<i data-icon="burst"></i></p>
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 120 120">
+        <circle class="ring-bg" cx="60" cy="60" r="52" />
+        <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52" />
+      </svg>
+      <span class="ring-num" id="ringNum">60</span>
+    </div>
+    <p class="ready-sub" id="readySub">คิดคำอธิษฐานไว้ยัง?</p>
+  </section>
+
+  <!-- ===== 10..1 ===== -->
+  <div class="bignum" id="bignum"></div>
+  <div class="flash" id="flash"></div>
+
+  <!-- ===== PHASE 3 : ปีใหม่ ===== -->
+  <section class="screen" id="celebrateScreen">
+    <h1 class="hny">
+      <span class="hny-small">Happy New Year</span>
+      <span class="hny-year" id="hnyYear">2027</span>
+    </h1>
+    <p class="hny-th"><i data-icon="sparkle"></i>สวัสดีปีใหม่นะ<i data-icon="sparkle"></i></p>
+
+    <button class="envelope-btn" id="envelopeBtn" aria-label="เปิดจดหมาย">
+      <div class="envelope">
+        <div class="env-back"></div>
+        <div class="env-letter"></div>
+        <div class="env-front"></div>
+        <div class="env-flap"></div>
+        <div class="env-seal"><i data-icon="star"></i></div>
+      </div>
+      <span class="envelope-label"><i data-icon="mail"></i>มีจดหมายถึงเธอ แตะเลย</span>
+    </button>
+  </section>
+
+  <!-- ===== การ์ด ===== -->
+  <div class="card-overlay" id="cardOverlay">
+    <article class="card" id="card">
+      <div class="card-deco"><i data-icon="sparkle"></i><i data-icon="star"></i><i data-icon="sparkle"></i></div>
+      <button class="card-close" id="cardClose" aria-label="ปิด"><i data-icon="x"></i></button>
+      <div class="polaroid">
+        <span class="tape"></span>
+        <img src="photo.jpg" alt="รูปวันนั้น" id="photo" />
+        <p class="polaroid-cap" id="photoCaption">วันนั้น</p>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title" id="cardTitle">Happy New Year 2027</h2>
+        <p class="card-msg" id="cardMsg"></p>
+        <p class="card-sign" id="cardSign"></p>
+        <div class="card-actions">
+          <button class="pill" id="wishBtn"><i data-icon="sparkle"></i>กดรับพรปีใหม่</button>
+          <button class="pill ghost" id="moreFw"><i data-icon="burst"></i>จุดพลุอีก</button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <button class="music-btn" id="musicBtn" hidden aria-label="เปิด/ปิดเพลง"><i data-icon="music"></i></button>
+  <audio id="music" loop preload="none"></audio>
+
+  <script src="script.js"></script>
+</body>
+</html>

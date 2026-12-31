@@ -1,0 +1,498 @@
+/* =========================================================
+   แก้ข้อความตรงนี้ได้เลย
+   ========================================================= */
+const CONFIG = {
+  targetYear: 2027,          // ปีที่จะนับถอยหลังไปหา (เที่ยงคืน 1 ม.ค. ตามเวลาเครื่องคนเปิด)
+  herName: "เธอ",            // ชื่อเล่นของเค้า
+  fromName: "เค้าเอง",        // ลงชื่อท้ายการ์ด
+  readySeconds: 60,          // เริ่มโหมด "เตรียมตัว" กี่วินาทีก่อนเที่ยงคืน
+  bigCountFrom: 10,          // ตัวเลขใหญ่กลางจอเริ่มนับจากเท่าไหร่
+  envelopeDelay: 6000,       // หลังขึ้นปีใหม่ กี่ ms ถึงจะโชว์ซองจดหมาย
+  photoCaption: "วันนั้น",
+  music: "",                 // ใส่ชื่อไฟล์เพลง เช่น "music.mp3" (วางไว้โฟลเดอร์เดียวกัน) ถ้าไม่ใช้ปล่อยว่าง
+
+  message:
+`สวัสดีปีใหม่นะ {name}
+
+ขอบคุณที่ปีที่ผ่านมาได้รู้จักกัน
+แล้วก็มีช่วงเวลาดีๆ ด้วยกัน
+
+ปีนี้ขอให้สุขภาพแข็งแรง ยิ้มเยอะๆ
+เจอแต่เรื่องดีๆ นะ
+
+ไว้ไปเที่ยวด้วยกันอีกนะ`,
+  sign: "— {from}",
+
+  waitingLines: [
+    "รอไปด้วยกันนะ",
+    "ปีนี้ดีใจที่ได้รู้จักกัน",
+    "อย่าเพิ่งหลับนะ เดี๋ยวพลาด",
+    "เที่ยงคืนมีเซอร์ไพรส์นิดนึง",
+    "เตรียมคำอธิษฐานไว้ได้เลย",
+  ],
+  readyLines: [
+    "คิดคำอธิษฐานไว้ยัง?",
+    "อีกนิดเดียวแล้ว!",
+    "บ๊ายบายปี {this}",
+  ],
+};
+
+/* ========================================================= */
+
+const $ = (s) => document.querySelector(s);
+const body = document.body;
+const params = new URLSearchParams(location.search);
+
+// ---- เป้าหมายเวลา (มีโหมดทดสอบ) ----
+// ?test=20  → นับถอยหลัง 20 วินาทีจากตอนเปิด
+// ?skip     → ข้ามไปหน้าปีใหม่เลย
+let target = new Date(CONFIG.targetYear, 0, 1, 0, 0, 0).getTime();
+if (params.has("test")) target = Date.now() + (parseInt(params.get("test"), 10) || 75) * 1000;
+if (params.has("skip")) target = Date.now() - 1000;
+
+const yearStart = new Date(CONFIG.targetYear - 1, 0, 1).getTime();
+const fill = (s) =>
+  s.replaceAll("{name}", CONFIG.herName).replaceAll("{from}", CONFIG.fromName)
+   .replaceAll("{this}", CONFIG.targetYear - 1).replaceAll("{next}", CONFIG.targetYear);
+
+/* ================= ไอคอน SVG ================= */
+const ICONS = {
+  heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.6-4.6-9.4-9.4C1.2 7.6 3.4 4 7 4c2.1 0 3.6 1.1 5 3 1.4-1.9 2.9-3 5-3 3.6 0 5.8 3.6 4.4 7.1-1.8 4.8-9.4 9.4-9.4 9.4z"/></svg>',
+  sparkle: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5c.7 5.4 2.6 7.6 8.5 8.5-5.9.9-7.8 3.1-8.5 8.5-.7-5.4-2.6-7.6-8.5-8.5 5.9-.9 7.8-3.1 8.5-8.5z"/><path d="M19 15.5c.3 2.1 1 2.9 3 3.2-2 .3-2.7 1.1-3 3.3-.3-2.2-1-3-3-3.3 2-.3 2.7-1.1 3-3.2z" opacity=".7"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.7 5.6 6.1.8c.6.1.9.9.4 1.3l-4.5 4.3 1.1 6.1c.1.6-.6 1.1-1.2.8L12 18.8l-5.6 2.9c-.6.3-1.3-.2-1.2-.8l1.1-6.1-4.5-4.3c-.5-.4-.2-1.2.4-1.3l6.1-.8L11 2.8c.3-.6 1.1-.6 1.4 0z" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 5.5 8-5.5"/></svg>',
+  burst: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5M5.3 5.3l2.4 2.4M16.3 16.3l2.4 2.4M5.3 18.7l2.4-2.4M16.3 7.7l2.4-2.4"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg>',
+};
+document.querySelectorAll("[data-icon]").forEach((el) => (el.innerHTML = ICONS[el.dataset.icon] || ""));
+
+$("#hello").textContent = `ถึง ${CONFIG.herName}`;
+$("#nextYear").textContent = CONFIG.targetYear;
+$("#thisYear").textContent = CONFIG.targetYear - 1;
+$("#hnyYear").textContent = CONFIG.targetYear;
+$("#cardTitle").textContent = `Happy New Year ${CONFIG.targetYear}`;
+$("#photoCaption").textContent = CONFIG.photoCaption;
+
+/* ================= ดาว / ดาวตก / หัวใจ ================= */
+(function makeStars() {
+  const box = $("#stars");
+  const n = Math.min(160, Math.floor((innerWidth * innerHeight) / 7000));
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("i");
+    s.className = "star";
+    const size = Math.random() * 2.2 + 0.6;
+    s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 75}%;width:${size}px;height:${size}px;--d:${2 + Math.random() * 4}s;--delay:${-Math.random() * 5}s`;
+    box.appendChild(s);
+  }
+})();
+
+function shootingStar() {
+  const el = document.createElement("i");
+  el.className = "shoot";
+  el.style.left = 40 + Math.random() * 60 + "%";
+  el.style.top = Math.random() * 35 + "%";
+  $("#shooting").appendChild(el);
+  setTimeout(() => el.remove(), 1400);
+}
+setInterval(() => { if (Math.random() < 0.5) shootingStar(); }, 3500);
+
+const FLOAT_ICONS = ["heart", "sparkle", "star", "sparkle", "heart"];
+const FLOAT_COLORS = ["#ff8fb7", "#ffc2d9", "#ffe08a", "#c3b5ff", "#ffd6a5"];
+const pick = (a) => a[(Math.random() * a.length) | 0];
+function makeFloater(cls) {
+  const h = document.createElement("span");
+  h.className = cls;
+  h.innerHTML = ICONS[pick(FLOAT_ICONS)];
+  h.style.setProperty("--c", pick(FLOAT_COLORS));
+  return h;
+}
+function floatHeart() {
+  const h = makeFloater("floater");
+  h.style.left = Math.random() * 100 + "%";
+  h.style.setProperty("--s", 12 + Math.random() * 14 + "px");
+  h.style.setProperty("--t", 6 + Math.random() * 5 + "s");
+  h.style.setProperty("--x", (Math.random() - 0.5) * 160 + "px");
+  h.style.setProperty("--r", (Math.random() - 0.5) * 90 + "deg");
+  $("#floaters").appendChild(h);
+  setTimeout(() => h.remove(), 12000);
+}
+setInterval(() => { if (!document.hidden) floatHeart(); }, 900);
+
+function heartBurst(x, y, n = 10) {
+  for (let i = 0; i < n; i++) {
+    const h = makeFloater("floater pop");
+    const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 90;
+    h.style.left = x + "px";
+    h.style.top = y + "px";
+    h.style.setProperty("--s", 14 + Math.random() * 14 + "px");
+    h.style.setProperty("--x", Math.cos(a) * d + "px");
+    h.style.setProperty("--y", Math.sin(a) * d - 40 + "px");
+    h.style.setProperty("--r", (Math.random() - 0.5) * 120 + "deg");
+    $("#floaters").appendChild(h);
+    setTimeout(() => h.remove(), 1700);
+  }
+}
+
+/* ================= วิวเมือง (skyline) ================= */
+const sky = $("#skyline"), sctx = sky.getContext("2d");
+let buildings = [];
+function buildSkyline() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  sky.width = innerWidth * dpr; sky.height = innerHeight * dpr;
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = innerWidth, H = innerHeight;
+  const base = H * (W < 600 ? 0.8 : 0.78);
+  buildings = [];
+  let x = -10;
+  // แถวหลัง
+  while (x < W + 10) {
+    const w = 30 + Math.random() * 60;
+    const h = 40 + Math.random() * H * 0.18;
+    buildings.push({ x, w, h, layer: 0 });
+    x += w + 2;
+  }
+  x = -20;
+  // แถวหน้า
+  while (x < W + 20) {
+    const w = 40 + Math.random() * 70;
+    const h = 30 + Math.random() * H * 0.14;
+    buildings.push({ x, w, h, layer: 1, spire: Math.random() < 0.15 });
+    x += w + 6 + Math.random() * 20;
+  }
+  drawSkyline(base, W, H);
+}
+function drawSkyline(base, W, H) {
+  sctx.clearRect(0, 0, W, H);
+  for (const b of buildings) {
+    const top = base - b.h + (b.layer ? 20 : 0);
+    sctx.fillStyle = b.layer ? "#120c2a" : "#1d1640";
+    sctx.fillRect(b.x, top, b.w, H - top);
+    if (b.spire) {
+      sctx.beginPath();
+      sctx.moveTo(b.x + b.w / 2 - 4, top);
+      sctx.lineTo(b.x + b.w / 2, top - 28);
+      sctx.lineTo(b.x + b.w / 2 + 4, top);
+      sctx.fill();
+      sctx.fillStyle = "#ff6f9f";
+      sctx.beginPath(); sctx.arc(b.x + b.w / 2, top - 30, 2.5, 0, 7); sctx.fill();
+    }
+    // หน้าต่าง
+    for (let wy = top + 8; wy < H - 6; wy += 11) {
+      for (let wx = b.x + 6; wx < b.x + b.w - 6; wx += 9) {
+        if (Math.random() < (b.layer ? 0.22 : 0.12)) {
+          const c = ["#ffe08a", "#ffd6a5", "#ffc2d9", "#fff3c4"][(Math.random() * 4) | 0];
+          sctx.fillStyle = c;
+          sctx.globalAlpha = b.layer ? 0.85 : 0.45;
+          sctx.fillRect(wx, wy, 3.5, 5);
+          sctx.globalAlpha = 1;
+        }
+      }
+    }
+  }
+  // หมอกเรืองแสงตรงขอบฟ้า
+  const g = sctx.createLinearGradient(0, base - 80, 0, H);
+  g.addColorStop(0, "rgba(255,143,183,0)");
+  g.addColorStop(0.5, "rgba(255,143,183,0.08)");
+  g.addColorStop(1, "rgba(10,6,30,0.5)");
+  sctx.fillStyle = g;
+  sctx.fillRect(0, base - 80, W, H - base + 80);
+}
+
+/* ================= พลุ ================= */
+const fw = $("#fireworks"), ctx = fw.getContext("2d");
+let fwW = 0, fwH = 0;
+const rockets = [], sparks = [];
+let autoFire = false;
+const PALETTE = [
+  ["#ff8fb7", "#ffc2d9", "#fff"],
+  ["#ffe08a", "#ffb347", "#fff"],
+  ["#c3b5ff", "#8ec5ff", "#fff"],
+  ["#7af5d1", "#b6ffe9", "#fff"],
+  ["#ff6f9f", "#ffd6a5", "#ffe08a"],
+];
+
+function sizeFw() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  fwW = innerWidth; fwH = innerHeight;
+  fw.width = fwW * dpr; fw.height = fwH * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function launch(tx, ty) {
+  const x = tx ?? fwW * (0.15 + Math.random() * 0.7);
+  const y = ty ?? fwH * (0.12 + Math.random() * 0.35);
+  rockets.push({
+    x: x + (Math.random() - 0.5) * 60, y: fwH, tx: x, ty: y,
+    vy: -(9 + Math.random() * 3), trail: [],
+    colors: PALETTE[(Math.random() * PALETTE.length) | 0],
+    type: Math.random() < 0.25 ? "heart" : Math.random() < 0.35 ? "ring" : "peony",
+  });
+}
+
+function explode(r) {
+  const { x, y, colors, type } = r;
+  const n = type === "heart" ? 90 : 110;
+  for (let i = 0; i < n; i++) {
+    let vx, vy;
+    if (type === "heart") {
+      const t = (i / n) * Math.PI * 2;
+      vx = (16 * Math.sin(t) ** 3) * 0.33;
+      vy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.33;
+    } else if (type === "ring") {
+      const a = (i / n) * Math.PI * 2, s = 5;
+      vx = Math.cos(a) * s; vy = Math.sin(a) * s;
+    } else {
+      const a = Math.random() * Math.PI * 2, s = Math.random() * 6 + 1;
+      vx = Math.cos(a) * s; vy = Math.sin(a) * s;
+    }
+    sparks.push({
+      x, y, vx, vy, life: 1,
+      decay: 0.009 + Math.random() * 0.01,
+      color: colors[(Math.random() * colors.length) | 0],
+      size: 1.4 + Math.random() * 1.6,
+      twinkle: Math.random() < 0.3,
+    });
+  }
+  // กลิตเตอร์เล็กๆ
+  for (let i = 0; i < 25; i++) {
+    const a = Math.random() * Math.PI * 2, s = Math.random() * 2.5;
+    sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, decay: 0.02, color: "#fff", size: 1, twinkle: true });
+  }
+}
+
+function fwLoop() {
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.fillRect(0, 0, fwW, fwH);
+  ctx.globalCompositeOperation = "lighter";
+
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i];
+    r.x += (r.tx - r.x) * 0.03;
+    r.y += r.vy;
+    r.vy *= 0.985;
+    ctx.fillStyle = "#fff6d5";
+    ctx.beginPath(); ctx.arc(r.x, r.y, 2, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,210,160,0.5)";
+    ctx.beginPath(); ctx.arc(r.x, r.y + 6, 1.4, 0, 7); ctx.fill();
+    if (r.y <= r.ty || r.vy > -2) { explode(r); rockets.splice(i, 1); }
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    p.vx *= 0.975; p.vy = p.vy * 0.975 + 0.05;
+    p.x += p.vx; p.y += p.vy;
+    p.life -= p.decay;
+    if (p.life <= 0) { sparks.splice(i, 1); continue; }
+    const a = p.twinkle ? p.life * (0.4 + Math.random() * 0.6) : p.life;
+    ctx.globalAlpha = Math.max(a, 0);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(fwLoop);
+}
+
+let autoTimer = null;
+function startAutoFire() {
+  if (autoFire) return;
+  autoFire = true;
+  const tick = () => {
+    if (!document.hidden && sparks.length < 2200) {
+      launch();
+      if (Math.random() < 0.35) setTimeout(launch, 180);
+    }
+    autoTimer = setTimeout(tick, 550 + Math.random() * 700);
+  };
+  tick();
+}
+function finale() {
+  for (let i = 0; i < 9; i++) setTimeout(() => launch(), i * 140);
+}
+
+/* ================= นับถอยหลัง ================= */
+const nums = {};
+document.querySelectorAll(".num").forEach((el) => (nums[el.dataset.u] = el));
+const pad = (n) => String(n).padStart(2, "0");
+const RING_LEN = 2 * Math.PI * 52;
+
+let phase = "wait";
+let lastBig = null;
+
+function setPhase(p) {
+  if (phase === p) return;
+  phase = p;
+  body.classList.remove("phase-wait", "phase-ready", "phase-celebrate");
+  body.classList.add("phase-" + p);
+}
+
+function setNum(u, v) {
+  const el = nums[u];
+  if (el.textContent !== v) {
+    el.textContent = v;
+    el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick");
+  }
+}
+
+function update() {
+  const now = Date.now();
+  const left = target - now;
+
+  if (left <= 0) { celebrate(); return; }
+
+  const secs = Math.ceil(left / 1000);
+
+  // year progress
+  const pct = Math.min(100, ((now - yearStart) / (target - yearStart)) * 100);
+  $("#yearFill").style.width = pct + "%";
+  $("#yearPct").textContent = (pct >= 99.99 ? pct.toFixed(3) : pct.toFixed(2)) + "%";
+
+  if (secs > CONFIG.readySeconds) {
+    setPhase("wait");
+    const d = Math.floor(secs / 86400), h = Math.floor((secs % 86400) / 3600),
+          m = Math.floor((secs % 3600) / 60), s = secs % 60;
+    nums.d.parentElement.classList.toggle("hide", d === 0);
+    setNum("d", pad(d)); setNum("h", pad(h)); setNum("m", pad(m)); setNum("s", pad(s));
+  } else {
+    setPhase("ready");
+    $("#ringNum").textContent = secs;
+    $("#ringFg").style.strokeDashoffset = RING_LEN * (1 - left / (CONFIG.readySeconds * 1000));
+    if (secs <= CONFIG.bigCountFrom && secs !== lastBig) {
+      lastBig = secs;
+      showBig(secs);
+    }
+  }
+  requestAnimationFrame(update);
+}
+
+function showBig(n) {
+  const box = $("#bignum");
+  box.innerHTML = "";
+  const s = document.createElement("span");
+  s.textContent = n;
+  if (n <= 3) {
+    s.className = "final";
+    document.body.classList.remove("shake"); void document.body.offsetWidth;
+    document.body.classList.add("shake");
+    launch(fwW / 2 + (Math.random() - 0.5) * 200, fwH * 0.3);
+  }
+  box.appendChild(s);
+  $("#readyScreen").style.opacity = 0.15;
+}
+
+// ข้อความหมุนๆ
+let wi = 0, ri = 0;
+setInterval(() => {
+  if (phase === "wait") {
+    const el = $("#rotating"), box = el.parentElement;
+    box.classList.add("out");
+    setTimeout(() => { wi = (wi + 1) % CONFIG.waitingLines.length; el.textContent = fill(CONFIG.waitingLines[wi]); box.classList.remove("out"); }, 500);
+  } else if (phase === "ready") {
+    const el = $("#readySub");
+    ri = (ri + 1) % CONFIG.readyLines.length;
+    el.textContent = fill(CONFIG.readyLines[ri]);
+  }
+}, 4000);
+
+/* ================= ปีใหม่! ================= */
+let celebrated = false;
+function celebrate() {
+  if (celebrated) return;
+  celebrated = true;
+  $("#bignum").innerHTML = "";
+  $("#readyScreen").style.opacity = "";
+  const f = $("#flash");
+  f.classList.add("go");
+  setTimeout(() => f.classList.remove("go"), 1500);
+  setPhase("celebrate");
+  finale();
+  setTimeout(startAutoFire, 1200);
+  for (let i = 0; i < 25; i++) setTimeout(floatHeart, i * 80);
+  setTimeout(() => $("#envelopeBtn").classList.add("show"), CONFIG.envelopeDelay);
+}
+
+/* ================= การ์ด ================= */
+let typed = false;
+$("#envelopeBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const btn = $("#envelopeBtn");
+  btn.classList.add("open");
+  startMusic();
+  heartBurst(innerWidth / 2, btn.getBoundingClientRect().top + 50, 16);
+  setTimeout(() => {
+    $("#cardOverlay").classList.add("show");
+    if (!typed) { typed = true; setTimeout(typeMessage, 700); }
+  }, 750);
+});
+
+function typeMessage() {
+  const el = $("#cardMsg");
+  const text = fill(CONFIG.message);
+  const chars = Array.from(text); // รองรับอีโมจิ
+  let i = 0;
+  const caret = '<span class="caret"></span>';
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  (function step() {
+    i++;
+    el.innerHTML = esc(chars.slice(0, i).join("")) + caret;
+    if (i < chars.length) {
+      const c = chars[i - 1];
+      setTimeout(step, c === "\n" ? 260 : 38);
+    } else {
+      el.innerHTML = esc(text);
+      $("#cardSign").textContent = fill(CONFIG.sign);
+      $("#cardSign").classList.add("show");
+      document.querySelector(".card-actions").classList.add("show");
+    }
+  })();
+}
+
+$("#cardClose").addEventListener("click", (e) => {
+  e.stopPropagation();
+  $("#cardOverlay").classList.remove("show");
+  $("#envelopeBtn").classList.remove("open");
+});
+$("#cardOverlay").addEventListener("click", (e) => {
+  if (e.target.id === "cardOverlay") $("#cardClose").click();
+});
+$("#wishBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const r = e.currentTarget.getBoundingClientRect();
+  heartBurst(r.left + r.width / 2, r.top, 22);
+});
+$("#moreFw").addEventListener("click", (e) => {
+  e.stopPropagation();
+  $("#cardOverlay").classList.remove("show");
+  $("#envelopeBtn").classList.remove("open");
+  finale();
+});
+
+/* ================= แตะจอ ================= */
+document.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button, .card")) return;
+  if (phase === "celebrate") launch(e.clientX, e.clientY);
+  else heartBurst(e.clientX, e.clientY, 8);
+});
+
+/* ================= เพลง (ถ้ามี) ================= */
+const audio = $("#music");
+function startMusic() {
+  if (!CONFIG.music) return;
+  if (!audio.src) audio.src = CONFIG.music;
+  audio.volume = 0.6;
+  audio.play().then(() => $("#musicBtn").classList.add("playing")).catch(() => {});
+  $("#musicBtn").hidden = false;
+}
+$("#musicBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (audio.paused) { audio.play(); $("#musicBtn").classList.add("playing"); }
+  else { audio.pause(); $("#musicBtn").classList.remove("playing"); }
+});
+
+/* ================= start ================= */
+function onResize() { sizeFw(); buildSkyline(); }
+addEventListener("resize", () => { clearTimeout(onResize.t); onResize.t = setTimeout(onResize, 150); });
+onResize();
+fwLoop();
+$("#rotating").textContent = fill(CONFIG.waitingLines[0]);
+update();
