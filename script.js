@@ -499,19 +499,36 @@ function celebrate() {
 
 /* ================= การ์ด ================= */
 let typed = false;
+let envBusy = false;
 $("#envelopeBtn").addEventListener("click", (e) => {
   e.stopPropagation();
   const btn = $("#envelopeBtn");
-  btn.classList.add("open");
+  if (envBusy) return;
+  envBusy = true;
   startMusic();
-  heartBurst(innerWidth / 2, btn.getBoundingClientRect().top + 50, 16);
+  const r = btn.querySelector(".envelope").getBoundingClientRect();
+  btn.classList.add("opening");                                  // ตราหัวใจเด้งหาย
+  heartBurst(r.left + r.width / 2, r.top + r.height / 2, 12);
+  setTimeout(() => btn.classList.add("flap-open"), 280);         // ฝาเปิด
+  setTimeout(() => btn.classList.add("letter-out"), 780);        // จดหมายเลื่อนขึ้น
+  setTimeout(() => btn.classList.add("letter-zoom"), 1450);      // จดหมายลอยเข้ากลางจอ
   setTimeout(() => {
+    heartBurst(innerWidth / 2, innerHeight / 2, 18);
     $("#cardOverlay").classList.add("show");
     const img = $("#photo");
     if (img.complete) setupScratch(); else img.addEventListener("load", setupScratch, { once: true });
     if (!typed) { typed = true; setTimeout(typeMessage, 700); }
-  }, 750);
+  }, 1750);
 });
+
+/* ปิดการ์ดแล้ว เก็บจดหมายกลับเข้าซอง */
+function resetEnvelope() {
+  const btn = $("#envelopeBtn");
+  btn.classList.remove("letter-zoom");
+  setTimeout(() => btn.classList.remove("letter-out"), 350);
+  setTimeout(() => btn.classList.remove("flap-open"), 900);
+  setTimeout(() => { btn.classList.remove("opening"); envBusy = false; }, 1400);
+}
 
 function typeMessage() {
   const el = $("#cardMsg");
@@ -552,7 +569,7 @@ function closeOverlay(el, extraClass, after) {
 
 $("#cardClose").addEventListener("click", (e) => {
   e.stopPropagation();
-  closeOverlay($("#cardOverlay"), null, () => $("#envelopeBtn").classList.remove("open"));
+  closeOverlay($("#cardOverlay"), null, resetEnvelope);
 });
 $("#cardOverlay").addEventListener("click", (e) => {
   if (e.target.id === "cardOverlay") $("#cardClose").click();
@@ -565,7 +582,7 @@ $("#wishBtn").addEventListener("click", (e) => {
 });
 $("#moreFw").addEventListener("click", (e) => {
   e.stopPropagation();
-  closeOverlay($("#cardOverlay"), null, () => $("#envelopeBtn").classList.remove("open"));
+  closeOverlay($("#cardOverlay"), null, resetEnvelope);
   finale();
 });
 
