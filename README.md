@@ -23,5 +23,5 @@
 3. Framework Preset เลือก **Other** แล้วกด Deploy (ไม่ต้องตั้งค่าอะไรเพิ่ม)
 
 ## หมายเหตุ
-- ฟอนต์ Kanit จาก Google Fonts
+- ฟอนต์จาก Google Fonts: ภาษาอังกฤษและตัวเลขใช้ JetBrains Mono, ภาษาไทยใช้ IBM Plex Sans Thai
 - ไอคอนทั้งหมดเป็น SVG ที่อยู่ใน `ICONS` ใน `script.js`

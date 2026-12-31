@@ -6,7 +6,7 @@
   --lav: #c3b5ff;
   --gold: #ffe08a;
   --ink: #3b2a4a;
-  --font: "Kanit", system-ui, sans-serif;
+  --font: "JetBrains Mono", "IBM Plex Sans Thai", system-ui, sans-serif; /* อังกฤษ/ตัวเลข = JetBrains Mono, ไทย = IBM Plex Sans Thai */
   --glass: rgba(255, 255, 255, 0.1);
   --glass-border: rgba(255, 255, 255, 0.22);
 }
