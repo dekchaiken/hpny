@@ -32,7 +32,7 @@ const CONFIG = {
 
   // คูปองลับ (ปลดล็อคเมื่อเปิดตั๋วครบ 4 ใบ)
   secretTitle: "ขอเป็นแฟนอิ๊งได้มั้ย",
-  secretMessage: "ที่ผ่านมาได้คุย ได้รู้จักกัน เคนมีความสุขมากเลย\nปีนี้ขอเลื่อนขั้นจากคนที่คุยกัน มาเป็นแฟนได้มั้ยครับ",
+  secretMessage: "ที่ผ่านมาได้คุย ได้รู้จักกัน เคนมีความสุขมากเลย\nปีนี้ขอเลื่อนขั้นจากคนที่คุยกัน มาเป็นแฟนได้มั้ยครับ\n\nเคนอยากรู้จักอิ๊งไปเรื่อยๆ\nอิ๊งอยากรู้จักเคนไปเรื่อยๆ เหมือนกันมั้ยคั้บ",
   answerEndpoint: "/api/answer", // ฟังก์ชันบน Vercel ที่ส่งคำตอบเข้า Discord
 
   waitingLines: [
@@ -533,10 +533,24 @@ function typeMessage() {
   })();
 }
 
+/* ปิดหน้าต่างแบบมีแอนิเมชัน (ใช้ร่วมกันทุกหน้าต่าง) */
+function closeOverlay(el, extraClass, after) {
+  if (!el.classList.contains("show") || el.classList.contains("closing")) return;
+  el.classList.add("closing");
+  if (extraClass) el.classList.add(extraClass);
+  setTimeout(() => {
+    el.style.transition = "none";          // ซ่อนทันที ไม่ให้ภาพเดิมโผล่กลับมา
+    el.classList.remove("show", "closing");
+    if (extraClass) el.classList.remove(extraClass);
+    void el.offsetWidth;
+    el.style.transition = "";
+    after && after();
+  }, 420);
+}
+
 $("#cardClose").addEventListener("click", (e) => {
   e.stopPropagation();
-  $("#cardOverlay").classList.remove("show");
-  $("#envelopeBtn").classList.remove("open");
+  closeOverlay($("#cardOverlay"), null, () => $("#envelopeBtn").classList.remove("open"));
 });
 $("#cardOverlay").addEventListener("click", (e) => {
   if (e.target.id === "cardOverlay") $("#cardClose").click();
@@ -549,8 +563,7 @@ $("#wishBtn").addEventListener("click", (e) => {
 });
 $("#moreFw").addEventListener("click", (e) => {
   e.stopPropagation();
-  $("#cardOverlay").classList.remove("show");
-  $("#envelopeBtn").classList.remove("open");
+  closeOverlay($("#cardOverlay"), null, () => $("#envelopeBtn").classList.remove("open"));
   finale();
 });
 
@@ -648,3 +661,19 @@ onResize();
 fwLoop();
 $("#rotating").textContent = fill(CONFIG.waitingLines[0]);
 update();
+
+/* ================= เอฟเฟกต์ตอนกดปุ่ม (ทุกปุ่ม) ================= */
+document.addEventListener("pointerdown", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  b.classList.remove("tapped"); void b.offsetWidth; b.classList.add("tapped");
+  if (b.matches(".pill, .react, .t-close, .card-close, .ticket-secret, .music-btn")) {
+    const r = b.getBoundingClientRect();
+    const rip = document.createElement("span");
+    rip.className = "ripple";
+    const size = Math.max(r.width, r.height) * 2;
+    rip.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`;
+    b.appendChild(rip);
+    setTimeout(() => rip.remove(), 650);
+  }
+}, true);

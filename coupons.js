@@ -77,7 +77,7 @@ function openTickets() {
   ticketsEl.classList.add("show");
   refreshTickets(false);
 }
-function closeTickets() { ticketsEl.classList.remove("show"); }
+function closeTickets() { closeOverlay(ticketsEl); }
 
 function refreshTickets(animateUnlock) {
   ticketsEl.querySelectorAll(".ticket").forEach((t) => t.classList.toggle("flipped", opened.has(t.dataset.id)));
@@ -110,7 +110,7 @@ ticketsEl.querySelectorAll(".ticket").forEach((t) => {
     t.classList.add("flipped");
     const r = t.getBoundingClientRect();
     heartBurst(r.left + r.width / 2, r.top + r.height / 2, 10);
-    setTimeout(() => showReward(id), 750);
+    setTimeout(() => showReward(id), 800);
   });
 });
 
@@ -135,16 +135,25 @@ function showReward(id) {
   rewardEl.classList.add("show");
   SCENES[id].run && SCENES[id].run();
   const done = rewardCard.querySelector(".reward-done");
-  if (done) done.addEventListener("click", (e) => { e.stopPropagation(); closeReward(id); });
+  if (done) done.addEventListener("click", (e) => { e.stopPropagation(); closeReward(id, true); });
 }
 
-function closeReward(id) {
-  rewardEl.classList.remove("show");
+function closeReward(id, stash) {
+  // "เก็บไว้เลย" = การ์ดหดตัวแล้วบินกลับเข้าไปในตั๋วใบนั้น
+  const t = stash && ticketsEl.querySelector(`.ticket[data-id="${id}"]`);
+  if (t) {
+    const a = rewardCard.getBoundingClientRect(), b = t.getBoundingClientRect();
+    rewardCard.style.setProperty("--sx", b.left + b.width / 2 - (a.left + a.width / 2) + "px");
+    rewardCard.style.setProperty("--sy", b.top + b.height / 2 - (a.top + a.height / 2) + "px");
+    t.classList.remove("stashed"); void t.offsetWidth;
+    setTimeout(() => t.classList.add("stashed"), 380);
+  }
+  closeOverlay(rewardEl, t ? "stash" : null);
   rewardTimers.forEach(clearTimeout); rewardTimers = [];
   if (id && id !== "secret" && !opened.has(id)) {
     opened.add(id);
     store.set("hpny27-opened", [...opened]);
-    setTimeout(() => refreshTickets(true), 350);
+    setTimeout(() => refreshTickets(true), 500);
   }
 }
 rewardEl.addEventListener("click", (e) => {

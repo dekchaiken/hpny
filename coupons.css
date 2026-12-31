@@ -320,3 +320,65 @@
 .scene-secret.ans-no .answer-result { color: #7a5a6a; font-weight: 500; }
 
 .scene-trip .r-kicker { margin-top: 26px; }
+
+/* =========================================================
+   แอนิเมชันตอนเปิด / ปิด / กด
+   ========================================================= */
+/* เปิดหน้าต่าง: เด้งขึ้นมา */
+.card-overlay.show .card,
+.tickets-overlay.show .tickets-panel,
+.reward-overlay.show .reward-card {
+  transform: none; opacity: 1;
+  animation: panelin 0.65s cubic-bezier(.2,1.45,.4,1) both;
+}
+@keyframes panelin {
+  0% { opacity: 0; transform: translateY(70px) scale(0.75) rotate(-3deg); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.reward-overlay.show .reward-card { animation-name: rewardin; }
+@keyframes rewardin {
+  0% { opacity: 0; transform: scale(0.3) rotate(8deg); }
+  55% { opacity: 1; transform: scale(1.06) rotate(-2deg); }
+  75% { transform: scale(0.97) rotate(1deg); }
+  100% { opacity: 1; transform: none; }
+}
+/* ปิดหน้าต่าง: ยุบลงแล้วหายไป */
+.card-overlay.closing, .tickets-overlay.closing, .reward-overlay.closing { opacity: 0; transition: opacity 0.42s ease; }
+.card-overlay.closing .card,
+.tickets-overlay.closing .tickets-panel,
+.reward-overlay.closing .reward-card { animation: panelout 0.42s cubic-bezier(.5,-0.4,.8,.6) forwards; }
+@keyframes panelout {
+  0% { transform: none; opacity: 1; }
+  100% { transform: translateY(60px) scale(0.7) rotate(4deg); opacity: 0; }
+}
+/* "เก็บไว้เลย": การ์ดบินกลับเข้าตั๋ว */
+.reward-overlay.closing.stash { opacity: 1; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; transition: background 0.3s; }
+.reward-overlay.closing.stash .reward-card { animation: stash 0.5s cubic-bezier(.6,-0.3,.7,1) forwards; }
+@keyframes stash {
+  0% { transform: none; opacity: 1; }
+  25% { transform: scale(1.05); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(var(--sx, 0), var(--sy, 0)) scale(0.12) rotate(-12deg); opacity: 0; }
+}
+.ticket.stashed { animation: gotit 0.55s cubic-bezier(.2,1.8,.4,1); }
+@keyframes gotit { 0% { scale: 1; } 35% { scale: 1.15; } 100% { scale: 1; } }
+
+/* กดปุ่ม: ยุบแล้วเด้ง */
+button.tapped { animation: tap 0.38s cubic-bezier(.3,1.6,.5,1); }
+@keyframes tap { 0% { scale: 1; } 30% { scale: 0.9; } 65% { scale: 1.06; } 100% { scale: 1; } }
+.ticket.tapped { animation: tap 0.38s cubic-bezier(.3,1.6,.5,1); }
+/* ระลอกน้ำตรงจุดที่กด */
+.pill, .react, .t-close, .card-close, .music-btn { position: relative; overflow: hidden; }
+.ripple {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,0.7) 0, rgba(255,255,255,0.25) 40%, transparent 70%);
+  transform: scale(0); animation: ripple 0.65s ease-out forwards;
+}
+.pill.ghost .ripple, .react .ripple, .t-close .ripple, .card-close .ripple {
+  background: radial-gradient(circle, rgba(255,111,159,0.35) 0, rgba(255,111,159,0.12) 40%, transparent 70%);
+}
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+/* ตั๋วพลิกให้ดูเด้งขึ้น */
+.ticket.flipped .ticket-inner { animation: flipjump 0.75s cubic-bezier(.3,1.4,.5,1); }
+@keyframes flipjump { 0% { translate: 0 0; } 40% { translate: 0 -14px; } 100% { translate: 0 0; } }
