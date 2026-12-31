@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="coupons.css" />
 </head>
 <body class="phase-wait">
   <!-- ท้องฟ้า + ดาว -->
@@ -22,6 +23,7 @@
   <canvas id="fireworks"></canvas>
   <canvas id="skyline"></canvas>
   <div class="floaters" id="floaters"></div>
+  <div class="floaters" id="pops"></div>
 
   <!-- ===== PHASE 1 : นับถอยหลัง ===== -->
   <main class="screen" id="waitScreen">
@@ -102,7 +104,6 @@
           <button class="pill" id="wishBtn"><i data-icon="sparkle"></i>กดสิๆๆ</button>
           <button class="pill ghost" id="moreFw"><i data-icon="burst"></i>จุดพลุอีก</button>
         </div>
-        <p class="wish-pop" id="wishPop" aria-live="polite"></p>
       </div>
     </article>
   </div>
@@ -111,5 +112,6 @@
   <audio id="music" loop preload="none"></audio>
 
   <script src="script.js"></script>
+  <script src="coupons.js"></script>
 </body>
 </html>

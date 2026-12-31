@@ -22,23 +22,18 @@ const CONFIG = {
 ขอบคุณที่ปีที่ผ่านมาได้รู้จักกัน
 แล้วก็มีช่วงเวลาดีๆ ด้วยกัน
 
-ปีนี้ขอให้สุขภาพแข็งแรง ยิ้มเยอะๆ
-เจอแต่เรื่องดีๆ นะ
+ปีนี้ขอให้ชีวิตดีต่อใจ
+เจออะไรก็ใจฟู ไม่มีเรื่องให้เครียดเลย
 
-ไว้ไปเที่ยวด้วยกันอีกนะ`,
+ขอให้อยู่น่ารักๆ แบบนี้กับเคนไปนานๆ น้าาา
+พาเคนออกไปเที่ยวบ่อยๆ
+แล้วก็ไปหาของอร่อยๆ กินกันตลอดๆ ไปเยยยยย`,
   sign: "— {from}",
 
-  // ปุ่ม "กดสิๆๆ" ในการ์ด: กดแต่ละครั้งจะสุ่มคำอวยพรขึ้นมา 1 ข้อ
-  wishes: [
-    "ขอให้ปีนี้รวยๆ เงินเดือนขึ้นเยอะๆ",
-    "ขอให้ได้กินของอร่อยทุกวัน",
-    "ขอให้นอนหลับสบาย ตื่นมาสดใส",
-    "ขอให้สุขภาพแข็งแรง ไม่ป่วยเลยทั้งปี",
-    "ขอให้งานราบรื่น ไม่มีอะไรมากวนใจ",
-    "ขอให้ได้ไปเที่ยวทะเลบ่อยๆ",
-    "ขอให้ยิ้มได้ทุกวันเลย",
-    "ขอให้ทุกอย่างที่หวังไว้เป็นจริง",
-  ],
+  // คูปองลับ (ปลดล็อคเมื่อเปิดตั๋วครบ 4 ใบ)
+  secretTitle: "ขอเป็นแฟนอิ๊งได้มั้ย",
+  secretMessage: "ที่ผ่านมาได้คุย ได้รู้จักกัน เคนมีความสุขมากเลย\nปีนี้ขอเลื่อนขั้นจากคนที่คุยกัน มาเป็นแฟนได้มั้ยครับ",
+  answerEndpoint: "/api/answer", // ฟังก์ชันบน Vercel ที่ส่งคำตอบเข้า Discord
 
   waitingLines: [
     "รอไปด้วยกันนะ",
@@ -146,7 +141,7 @@ function heartBurst(x, y, n = 10) {
     h.style.setProperty("--x", Math.cos(a) * d + "px");
     h.style.setProperty("--y", Math.sin(a) * d - 40 + "px");
     h.style.setProperty("--r", (Math.random() - 0.5) * 120 + "deg");
-    $("#floaters").appendChild(h);
+    $("#pops").appendChild(h);
     setTimeout(() => h.remove(), 1700);
   }
 }
@@ -546,22 +541,11 @@ $("#cardClose").addEventListener("click", (e) => {
 $("#cardOverlay").addEventListener("click", (e) => {
   if (e.target.id === "cardOverlay") $("#cardClose").click();
 });
-let lastWish = -1;
 $("#wishBtn").addEventListener("click", (e) => {
   e.stopPropagation();
-  const btn = e.currentTarget;
-  const r = btn.getBoundingClientRect();
-  heartBurst(r.left + r.width / 2, r.top, 22);
-  btn.classList.remove("boing"); void btn.offsetWidth; btn.classList.add("boing");
-
-  let i;
-  do { i = (Math.random() * CONFIG.wishes.length) | 0; } while (i === lastWish && CONFIG.wishes.length > 1);
-  lastWish = i;
-  const box = $("#wishPop");
-  box.innerHTML = ICONS.sparkle + "<span></span>" + ICONS.sparkle;
-  box.querySelector("span").textContent = fill(CONFIG.wishes[i]);
-  box.classList.remove("show"); void box.offsetWidth; box.classList.add("show");
-  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  const r = e.currentTarget.getBoundingClientRect();
+  heartBurst(r.left + r.width / 2, r.top, 14);
+  openTickets();
 });
 $("#moreFw").addEventListener("click", (e) => {
   e.stopPropagation();
