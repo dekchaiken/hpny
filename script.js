@@ -3,8 +3,9 @@
    ========================================================= */
 const CONFIG = {
   targetYear: 2027,          // ปีที่จะนับถอยหลังไปหา (เที่ยงคืน 1 ม.ค. ตามเวลาเครื่องคนเปิด)
-  herName: "เธอ",            // ชื่อเล่นของเค้า
-  fromName: "เค้าเอง",        // ลงชื่อท้ายการ์ด
+  herName: "อิ๊ง",            // ชื่อเล่นของเค้า (ใช้ในคำอวยพร)
+  helloText: "ถึงอิ๊งงงงง",    // ข้อความบนสุดของหน้านับถอยหลัง
+  fromName: "เคนเอง",        // ลงชื่อท้ายการ์ด
   readySeconds: 60,          // เริ่มโหมด "เตรียมตัว" กี่วินาทีก่อนเที่ยงคืน
   bigCountFrom: 10,          // ตัวเลขใหญ่กลางจอเริ่มนับจากเท่าไหร่
   envelopeDelay: 6000,       // หลังขึ้นปีใหม่ กี่ ms ถึงจะโชว์ซองจดหมาย
@@ -22,6 +23,18 @@ const CONFIG = {
 
 ไว้ไปเที่ยวด้วยกันอีกนะ`,
   sign: "— {from}",
+
+  // ปุ่ม "กดสิๆๆ" ในการ์ด: กดแต่ละครั้งจะสุ่มคำอวยพรขึ้นมา 1 ข้อ
+  wishes: [
+    "ขอให้ปีนี้รวยๆ เงินเดือนขึ้นเยอะๆ",
+    "ขอให้ได้กินของอร่อยทุกวัน",
+    "ขอให้นอนหลับสบาย ตื่นมาสดใส",
+    "ขอให้สุขภาพแข็งแรง ไม่ป่วยเลยทั้งปี",
+    "ขอให้งานราบรื่น ไม่มีอะไรมากวนใจ",
+    "ขอให้ได้ไปเที่ยวทะเลบ่อยๆ",
+    "ขอให้ยิ้มได้ทุกวันเลย",
+    "ขอให้ทุกอย่างที่หวังไว้เป็นจริง",
+  ],
 
   waitingLines: [
     "รอไปด้วยกันนะ",
@@ -67,7 +80,7 @@ const ICONS = {
 };
 document.querySelectorAll("[data-icon]").forEach((el) => (el.innerHTML = ICONS[el.dataset.icon] || ""));
 
-$("#hello").textContent = `ถึง ${CONFIG.herName}`;
+$("#hello").textContent = fill(CONFIG.helloText);
 $("#nextYear").textContent = CONFIG.targetYear;
 $("#thisYear").textContent = CONFIG.targetYear - 1;
 $("#hnyYear").textContent = CONFIG.targetYear;
@@ -455,10 +468,22 @@ $("#cardClose").addEventListener("click", (e) => {
 $("#cardOverlay").addEventListener("click", (e) => {
   if (e.target.id === "cardOverlay") $("#cardClose").click();
 });
+let lastWish = -1;
 $("#wishBtn").addEventListener("click", (e) => {
   e.stopPropagation();
-  const r = e.currentTarget.getBoundingClientRect();
+  const btn = e.currentTarget;
+  const r = btn.getBoundingClientRect();
   heartBurst(r.left + r.width / 2, r.top, 22);
+  btn.classList.remove("boing"); void btn.offsetWidth; btn.classList.add("boing");
+
+  let i;
+  do { i = (Math.random() * CONFIG.wishes.length) | 0; } while (i === lastWish && CONFIG.wishes.length > 1);
+  lastWish = i;
+  const box = $("#wishPop");
+  box.innerHTML = ICONS.sparkle + "<span></span>" + ICONS.sparkle;
+  box.querySelector("span").textContent = fill(CONFIG.wishes[i]);
+  box.classList.remove("show"); void box.offsetWidth; box.classList.add("show");
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
 $("#moreFw").addEventListener("click", (e) => {
   e.stopPropagation();
