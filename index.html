@@ -51,7 +51,13 @@
     <p class="ready-title"><i data-icon="burst"></i>เตรียมตัวนะ!<i data-icon="burst"></i></p>
     <div class="ring-wrap">
       <svg class="ring" viewBox="0 0 120 120">
+        <defs>
+          <filter id="ringGlow" filterUnits="userSpaceOnUse" x="-30" y="-30" width="180" height="180">
+            <feGaussianBlur stdDeviation="4" />
+          </filter>
+        </defs>
         <circle class="ring-bg" cx="60" cy="60" r="52" />
+        <circle class="ring-glow" id="ringGlow2" cx="60" cy="60" r="52" filter="url(#ringGlow)" />
         <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52" />
       </svg>
       <span class="ring-num" id="ringNum">60</span>

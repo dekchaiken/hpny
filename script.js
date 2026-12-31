@@ -425,7 +425,9 @@ function update() {
   } else {
     setPhase("ready");
     $("#ringNum").textContent = secs;
-    $("#ringFg").style.strokeDashoffset = RING_LEN * (1 - left / (CONFIG.readySeconds * 1000));
+    const off = RING_LEN * (1 - left / (CONFIG.readySeconds * 1000));
+    $("#ringFg").style.strokeDashoffset = off;
+    $("#ringGlow2").style.strokeDashoffset = off;
     if (secs <= CONFIG.bigCountFrom && secs !== lastBig) {
       lastBig = secs;
       showBig(secs);
